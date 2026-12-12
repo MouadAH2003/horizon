@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "horizon-forecast"
+version = "1.0.0"
+description = "Agent-ready time-series forecasting: statistical, ML and foundation models with honest backtests, served over MCP and to a Claude tool-use agent."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "MouadAH2003" }]
+keywords = ["time-series", "forecasting", "mcp", "llm-agents", "statsforecast", "chronos", "claude"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "statsforecast>=2.0",
+  "mlforecast>=1.0",
+  "lightgbm>=4.5",
+  "matplotlib>=3.9",
+  "mcp>=2.3,<3",
+  "pydantic>=2.7",
+  "typer>=0.12",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+agent = ["anthropic>=2.20"]
+foundation = ["chronos-forecasting>=2.0", "torch>=2.4"]
+data = ["yfinance>=0.2.50"]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8", "anthropic>=2.20"]
+
+[project.scripts]
+horizon = "horizon.cli:main"
+
+[project.urls]
+Repository = "https://github.com/MouadAH2003/Time-series-project"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/horizon"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["slow: fits the heavier statistical models"]
