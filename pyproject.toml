@@ -7,7 +7,7 @@ name = "horizon-forecast"
 version = "1.0.0"
 description = "Agent-ready time-series forecasting: statistical, ML and foundation models with honest backtests, served over MCP and to a Claude tool-use agent."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 license = "Apache-2.0"
 authors = [{ name = "MouadAH2003" }]
 keywords = ["time-series", "forecasting", "mcp", "llm-agents", "statsforecast", "chronos", "claude"]
@@ -59,3 +59,8 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["slow: fits the heavier statistical models"]
+
+[tool.uv]
+# soupsieve < 4.0 (pulled in by yfinance via beautifulsoup4) has ReDoS advisories:
+# GHSA-6655-6qjp-jx7x, GHSA-7g44-g9rc-x53w, GHSA-mmhr-3c5m-f64f
+constraint-dependencies = ["soupsieve>=4.0.0"]
