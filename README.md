@@ -1,6 +1,6 @@
 # Horizon: agent-ready time-series forecasting
 
-[![CI](https://github.com/MouadAH2003/Time-series-project/actions/workflows/ci.yml/badge.svg)](https://github.com/MouadAH2003/Time-series-project/actions/workflows/ci.yml)
+[![CI](https://github.com/MouadAH2003/horizon/actions/workflows/ci.yml/badge.svg)](https://github.com/MouadAH2003/horizon/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
 ![MCP](https://img.shields.io/badge/MCP-server-6f42c1)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
@@ -25,8 +25,8 @@ horizon> (answer grounded in the tool results above)
 Most stock-forecasting notebooks report a high R² for an LSTM and stop there. That number usually
 comes from one-step-ahead predictions that copy yesterday's price. Horizon is built around the
 question that matters in practice: **does any model beat "tomorrow equals today", out of sample,
-with calibrated uncertainty?** And it makes that answer available to an agent, so the agent cannot
-quote a forecast without the evidence behind it.
+with calibrated uncertainty?** And it makes that answer available to an agent, which is told to
+check that evidence before it quotes a forecast.
 
 ## Features
 
@@ -39,9 +39,10 @@ quote a forecast without the evidence behind it.
 - **MCP server.** `horizon mcp` serves 8 typed tools (list, describe, forecast, backtest, anomalies,
   load CSV, plot) to Claude Desktop, Claude Code, Cursor or any MCP-compatible agent framework.
 - **Claude agent.** `horizon ask` and `horizon chat` run a tool-use loop on the same MCP tool
-  definitions, with adaptive thinking and a system prompt that forbids invented numbers.
+  definitions, with adaptive thinking and a system prompt that forbids invented numbers. Its loop is
+  tested with a scripted client; it has not been run against the live Claude API yet.
 - **Anomaly detection.** Robust (median/MAD) z-scores on returns, using only past data per day.
-- **Engineering.** Typed package, CLI, 34 tests, ruff, GitHub Actions on Python 3.11 to 3.13,
+- **Engineering.** Typed package, CLI, tests, ruff, GitHub Actions on Python 3.11 to 3.13,
   `uv` lock file. No API key is needed for anything except the Claude agent.
 
 ## Results
@@ -126,8 +127,8 @@ one schema and one validation path.
 ## Quickstart
 
 ```bash
-git clone https://github.com/MouadAH2003/Time-series-project.git
-cd Time-series-project
+git clone https://github.com/MouadAH2003/horizon.git
+cd horizon
 uv sync                      # or: pip install -e .
 
 uv run horizon datasets
@@ -137,10 +138,12 @@ uv run horizon forecast -d MSFT -m auto_ets -h 10 --plot msft.png
 uv run horizon anomalies -d MSFT --top 5
 ```
 
-Your own data: any CSV with a date column and a value column works.
+Your own data: any CSV of daily values with a date column and a value column. The columns are
+`Date` and `Close` unless you name them. Series are kept on business days, so weekend values are
+dropped.
 
 ```bash
-uv run horizon backtest -d path/to/sales.csv
+uv run horizon backtest -d path/to/sales.csv --date-col day --value-col units
 ```
 
 ### Ask the agent
@@ -166,7 +169,7 @@ uv run horizon mcp --transport streamable-http    # HTTP
 Claude Code:
 
 ```bash
-claude mcp add horizon -- uv --directory /path/to/Time-series-project run horizon mcp
+claude mcp add horizon -- uv --directory /path/to/horizon run horizon mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -176,7 +179,7 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "horizon": {
       "command": "uv",
-      "args": ["--directory", "/path/to/Time-series-project", "run", "horizon", "mcp"]
+      "args": ["--directory", "/path/to/horizon", "run", "horizon", "mcp"]
     }
   }
 }
@@ -195,7 +198,7 @@ uv run horizon backtest -d MSFT --models naive,auto_ets,chronos
 ```
 
 Defaults to `amazon/chronos-bolt-small`; pick another checkpoint with `HORIZON_CHRONOS_MODEL`.
-Chronos is not exercised in CI, since it needs the model download.
+Chronos is not exercised in CI, since it needs the model download, and has not been run yet.
 
 ### Python API
 
@@ -233,7 +236,7 @@ src/horizon/
   agent.py        Claude tool-use agent over the MCP tools
   plots.py, cli.py
 scripts/benchmark.py   reproduces the results above
-tests/                 34 tests: data, metrics, models, backtest, tools, MCP, agent loop, CLI
+tests/                 data, metrics, models, backtest, tools, MCP, agent loop, CLI
 legacy/                the original 2022 ANN, LSTM and ARIMA notebooks
 ```
 

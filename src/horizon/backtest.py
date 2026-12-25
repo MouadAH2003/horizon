@@ -37,6 +37,7 @@ class BacktestResult:
         return str(self.leaderboard.iloc[0]["model"])
 
     def to_dict(self) -> dict:
+        board = self.leaderboard.round(3).astype(object)
         return {
             "dataset": self.dataset,
             "horizon_days": self.horizon,
@@ -44,7 +45,7 @@ class BacktestResult:
             "step_days": self.step,
             "interval_level": self.level,
             "best_model": self.best_model,
-            "leaderboard": self.leaderboard.round(3).to_dict(orient="records"),
+            "leaderboard": board.where(board.notna(), None).to_dict(orient="records"),
             "failed_models": self.errors,
             "notes": (
                 "Ranked by MAE. skill_vs_naive_% above 0 means the model beats the naive "

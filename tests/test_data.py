@@ -26,6 +26,15 @@ def test_load_csv_regularises_and_registers(tmp_path):
     assert data.load_dataset("Sales") is s
 
 
+def test_load_csv_that_starts_on_a_weekend(tmp_path):
+    path = tmp_path / "daily.csv"
+    dates = pd.date_range("2023-01-07", periods=60).delete(2)  # Saturday, and no Monday
+    pd.DataFrame({"Date": dates, "Close": range(59)}).to_csv(path, index=False)
+    s = data.load_csv(path)
+    assert s.start == pd.Timestamp("2023-01-09")
+    assert s.values.iloc[0] == 1  # Sunday's value
+
+
 def test_load_csv_missing_column(tmp_path):
     path = tmp_path / "x.csv"
     pd.DataFrame({"a": [1]}).to_csv(path, index=False)
