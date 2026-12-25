@@ -58,11 +58,15 @@ class Series:
 
 
 def _regularise(raw: pd.Series) -> pd.Series:
-    """Sort, drop duplicates, put on a business-day grid and forward-fill gaps."""
+    """Sort, drop duplicates, put on a business-day grid and forward-fill gaps.
+
+    Weekend values are dropped, except that one fills the Monday after it when
+    that day has no value of its own.
+    """
     raw = raw.astype(float)
     raw = raw[~raw.index.duplicated(keep="last")].sort_index()
     grid = pd.date_range(raw.index[0], raw.index[-1], freq=FREQ)
-    out = raw.reindex(grid).ffill()
+    out = raw.reindex(raw.index.union(grid)).ffill().reindex(grid)
     out.index.name = "ds"
     return out
 
@@ -73,7 +77,7 @@ def load_csv(
     value_col: str = "Close",
     name: str | None = None,
 ) -> Series:
-    """Load a CSV with a date column and a numeric value column."""
+    """Load a CSV of daily values with a date column and a numeric value column."""
     path = Path(path)
     frame = pd.read_csv(path)
     missing = {date_col, value_col} - set(frame.columns)

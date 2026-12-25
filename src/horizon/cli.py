@@ -20,9 +20,11 @@ app = typer.Typer(help="Agent-ready time-series forecasting.", no_args_is_help=T
 console = Console()
 
 DatasetOpt = Annotated[str, typer.Option("--dataset", "-d", help="Dataset name or path to a CSV")]
+DateColOpt = Annotated[str, typer.Option(help="Date column, when the dataset is a CSV")]
+ValueColOpt = Annotated[str, typer.Option(help="Value column, when the dataset is a CSV")]
 
 
-def _series(dataset: str, date_col: str = "Date", value_col: str = "Close") -> data.Series:
+def _series(dataset: str, date_col: str, value_col: str) -> data.Series:
     if dataset.lower().endswith(".csv"):
         series = data.load_csv(dataset, date_col, value_col)
         data.register(series)
@@ -56,9 +58,11 @@ def models() -> None:
 
 
 @app.command()
-def describe(dataset: DatasetOpt = "MSFT") -> None:
+def describe(
+    dataset: DatasetOpt = "MSFT", date_col: DateColOpt = "Date", value_col: ValueColOpt = "Close"
+) -> None:
     """Summary statistics for a series."""
-    console.print_json(json.dumps(analysis.describe(_series(dataset))))
+    console.print_json(json.dumps(analysis.describe(_series(dataset, date_col, value_col))))
 
 
 @app.command()
@@ -67,9 +71,11 @@ def forecast(
     model: Annotated[str, typer.Option("--model", "-m")] = "auto_ets",
     horizon: Annotated[int, typer.Option("--horizon", "-h")] = 10,
     plot: Annotated[Path | None, typer.Option(help="Save a PNG of the forecast here")] = None,
+    date_col: DateColOpt = "Date",
+    value_col: ValueColOpt = "Close",
 ) -> None:
     """Forecast ahead with 80% and 95% prediction intervals."""
-    series = _series(dataset)
+    series = _series(dataset, date_col, value_col)
     fc = run_forecast(series, model, horizon)
     fc["ds"] = fc["ds"].dt.date
     console.print(_table(fc, f"{series.name} - {model} - {horizon} business days"))
@@ -89,9 +95,11 @@ def backtest(
     horizon: Annotated[int, typer.Option("--horizon", "-h")] = 5,
     windows: Annotated[int, typer.Option("--windows", "-w")] = 8,
     out: Annotated[Path | None, typer.Option(help="Write the leaderboard as JSON")] = None,
+    date_col: DateColOpt = "Date",
+    value_col: ValueColOpt = "Close",
 ) -> None:
     """Rolling-origin backtest and leaderboard."""
-    series = _series(dataset)
+    series = _series(dataset, date_col, value_col)
     with console.status(f"Backtesting {series.name}..."):
         result = run_backtest(
             series, [m.strip() for m in models.split(",") if m.strip()], h=horizon, n_windows=windows
@@ -105,9 +113,15 @@ def backtest(
 
 
 @app.command()
-def anomalies(dataset: DatasetOpt = "MSFT", threshold: float = 3.5, top: int = 10) -> None:
+def anomalies(
+    dataset: DatasetOpt = "MSFT",
+    threshold: float = 3.5,
+    top: int = 10,
+    date_col: DateColOpt = "Date",
+    value_col: ValueColOpt = "Close",
+) -> None:
     """Days with extreme moves versus a trailing robust baseline."""
-    found = analysis.detect_anomalies(_series(dataset), threshold=threshold).head(top)
+    found = analysis.detect_anomalies(_series(dataset, date_col, value_col), threshold=threshold).head(top)
     found["ds"] = found["ds"].dt.date
     console.print(_table(found, f"Top {top} anomalies"))
 

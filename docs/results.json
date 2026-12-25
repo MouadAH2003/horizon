@@ -16,7 +16,7 @@
         "RMSE": 9.754,
         "MAPE_%": 2.735,
         "coverage_%": 54.615,
-        "direction_%": NaN,
+        "direction_%": null,
         "fit_seconds": 0.09
       },
       {
@@ -124,7 +124,7 @@
         "RMSE": 12.736,
         "MAPE_%": 3.588,
         "coverage_%": 60.0,
-        "direction_%": NaN,
+        "direction_%": null,
         "fit_seconds": 0.055
       },
       {
@@ -316,7 +316,7 @@
         "RMSE": 3.852,
         "MAPE_%": 2.446,
         "coverage_%": 73.333,
-        "direction_%": NaN,
+        "direction_%": null,
         "fit_seconds": 0.042
       }
     ],

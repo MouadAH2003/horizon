@@ -151,9 +151,11 @@ def load_csv(
     value_col: str = "Close",
     name: Annotated[str | None, Field(description="Dataset name; defaults to the file name")] = None,
 ) -> dict:
-    """Load a local CSV and register it as a dataset for the other tools."""
+    """Load a local CSV of daily values and register it as a dataset for the other tools.
+    Series are kept on business days, so weekend values are dropped."""
     series = data.load_csv(path, date_col, value_col, name)
     data.register(series)
+    _cached_backtest.cache_clear()  # results are cached by name, which may now mean new data
     return _clean(
         {"registered": series.name, "start": series.start, "end": series.end, "observations": len(series)}
     )

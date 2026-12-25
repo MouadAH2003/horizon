@@ -10,16 +10,22 @@ from horizon.data import Series
 TRADING_DAYS = 252
 
 
+def daily_returns(series: Series) -> pd.Series:
+    """Day-on-day change, missing where the day before was zero."""
+    return series.values.pct_change().replace([np.inf, -np.inf], np.nan)
+
+
 def describe(series: Series) -> dict:
     v = series.values
-    returns = v.pct_change().dropna()
+    returns = daily_returns(series).dropna()
     years = (series.end - series.start).days / 365.25
     running_max = v.cummax()
     drawdown = (v / running_max - 1).min()
-    last = float(v.iloc[-1])
+    first, last = float(v.iloc[0]), float(v.iloc[-1])
+    has_growth_rate = years > 0 and first > 0 and last > 0
 
     def window_return(days: int) -> float | None:
-        if len(v) <= days:
+        if len(v) <= days or v.iloc[-days - 1] == 0:
             return None
         return round((last / float(v.iloc[-days - 1]) - 1) * 100, 2)
 
@@ -32,7 +38,7 @@ def describe(series: Series) -> dict:
         "last_value": round(last, 4),
         "min": round(float(v.min()), 4),
         "max": round(float(v.max()), 4),
-        "cagr_%": round(((last / float(v.iloc[0])) ** (1 / years) - 1) * 100, 2) if years > 0 else None,
+        "cagr_%": round(((last / first) ** (1 / years) - 1) * 100, 2) if has_growth_rate else None,
         "annualised_volatility_%": round(float(returns.std() * np.sqrt(TRADING_DAYS) * 100), 2),
         "max_drawdown_%": round(float(drawdown * 100), 2),
         "return_1m_%": window_return(21),
@@ -47,7 +53,7 @@ def detect_anomalies(series: Series, window: int = 60, threshold: float = 3.5) -
     Uses a rolling median and median absolute deviation (MAD) so that one
     crash does not mask the next one, and only past data is used per day.
     """
-    returns = series.values.pct_change()
+    returns = daily_returns(series)
     med = returns.rolling(window, min_periods=window // 2).median().shift(1)
     mad = (returns - med).abs().rolling(window, min_periods=window // 2).median().shift(1)
     robust_z = 0.6745 * (returns - med) / mad.replace(0, np.nan)

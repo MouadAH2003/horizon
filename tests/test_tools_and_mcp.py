@@ -1,5 +1,6 @@
 import json
 
+import pandas as pd
 import pytest
 
 from horizon import tools
@@ -30,10 +31,36 @@ def test_backtest_tool_rejects_unknown_model():
         tools.backtest("SYNTH", ["prophet"])
 
 
+def test_backtest_uses_the_new_data_after_a_reload(tmp_path):
+    path = tmp_path / "reload.csv"
+    dates = pd.bdate_range("2023-01-02", periods=90)
+    maes = []
+    for slope in (1, 2):
+        pd.DataFrame({"Date": dates, "Close": [slope * i for i in range(90)]}).to_csv(path, index=False)
+        tools.load_csv(str(path))
+        board = tools.backtest("reload", ["naive"], horizon=5, n_windows=2)["leaderboard"]
+        maes.append(board[0]["MAE"])
+    assert maes == [3, 6]
+
+
 def test_describe_known_values():
     d = tools.describe_series("MSFT")
     assert d["last_value"] == 261.47
     assert d["start"] == "2017-01-03"
+
+
+def test_series_with_zeros(tmp_path):
+    """Sales can be zero on some days, so growth over those days is undefined."""
+    path = tmp_path / "zeros.csv"
+    values = [0, 0, *range(1, 89)]
+    pd.DataFrame({"Date": pd.bdate_range("2023-01-02", periods=90), "Close": values}).to_csv(
+        path, index=False
+    )
+    tools.load_csv(str(path))
+    summary = tools.describe_series("zeros")
+    assert summary["cagr_%"] is None
+    assert summary["last_value"] == 88
+    json.dumps([summary, tools.detect_anomalies("zeros")], allow_nan=False)
 
 
 def test_anomalies_find_covid_crash():

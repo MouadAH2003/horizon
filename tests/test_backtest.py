@@ -1,3 +1,6 @@
+import json
+
+import numpy as np
 import pytest
 
 from horizon import data
@@ -18,6 +21,33 @@ def test_backtest_never_sees_the_future():
     assert (fc["ds"] > fc["cutoff"]).all()
     assert set(fc["model"]) == {"naive", "drift"}  # naive added as the benchmark
     assert len(fc) == 2 * 3 * 5
+
+
+def test_models_only_get_data_up_to_the_cutoff(monkeypatch):
+    from horizon import models
+
+    s = data.load_dataset("SYNTH")
+    seen = []
+
+    class Spy(models.Forecaster):
+        def predict(self, series, h, levels=(80,)):
+            seen.append(series.values)
+            return models.get_model("naive").predict(series, h, levels)
+
+    monkeypatch.setitem(models.MODELS, "spy", models.ModelSpec("spy", "test", "records its input", Spy))
+    fc = backtest(s, ["spy"], h=5, n_windows=3).forecasts.query("model == 'spy'")
+
+    assert [len(v) for v in seen] == [len(s) - 15, len(s) - 10, len(s) - 5]
+    for values, (cutoff, window) in zip(seen, fc.groupby("cutoff"), strict=True):
+        assert values.index[-1] == cutoff
+        np.testing.assert_array_equal(window["y"], s.values.loc[window["ds"]])
+
+
+def test_result_is_valid_json():
+    """The naive forecast is flat, so it has no direction score."""
+    payload = backtest(data.load_dataset("SYNTH"), ["naive"], h=5, n_windows=2).to_dict()
+    assert payload["leaderboard"][0]["direction_%"] is None
+    json.dumps(payload, allow_nan=False)
 
 
 def test_models_beat_naive_on_structured_series():
